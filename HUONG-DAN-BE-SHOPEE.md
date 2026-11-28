@@ -1,6 +1,13 @@
 # Team Be vs Team Shopee — 30/11/2026
 
-Trận riêng: `be-vs-shopee-2026-11-30`. Đội có tổng tiền cao hơn thắng. Team Be dùng vàng `#FFD200` và đen; Team Shopee dùng cam `#EE4D2D`. Chỉ dùng chữ, không dùng logo.
+Trận riêng: `be-vs-shopee-2026-11-30`. Đội có tổng tiền cao hơn thắng. Team Be dùng vàng `#FFD200` và đen; Team Shopee dùng cam `#EE4D2D`. Theo yêu cầu bổ sung của owner Đức ngày 28/11/2026, logo chính thức đặt cạnh tên đội ở bảng OBS và các ô nhập.
+
+## Nguồn logo
+
+- **Be (ứng dụng be tại Việt Nam):** lấy nguyên tệp logo đang dùng ở header [website chính thức be.com.vn](https://be.com.vn/), [tệp gốc trên CDN của Be](https://imgmainsite.be.com.vn/2023/03/2d01eebb-logo2022-07-1.png). Lưu tại `be-shopee/assets/be-logo.png`. Header chính thức cung cấp PNG 60×60; giữ nguyên PNG và màu xanh của chữ be, không vẽ lại hoặc chuyển giả thành SVG. Chỉ hiển thị ảnh ở kích thước nhỏ hơn ảnh gốc, trên nền vàng tròn.
+- **Shopee:** SVG từ [Wikimedia Commons — File:Shopee logo.svg](https://commons.wikimedia.org/wiki/File:Shopee_logo.svg), [tệp SVG gốc](https://upload.wikimedia.org/wikipedia/commons/0/0e/Shopee_logo.svg). Trang nguồn ghi trích xuất từ HTML chính thức `shopee.sg`, tác giả tải lên Begoon; Commons ghi PD-textlogo và nhãn trademark. Lưu tại `be-shopee/assets/shopee-logo.svg`, giữ nguyên màu và hình dạng, trên nền sáng tròn.
+- Tải ngày **28/11/2026**. Hai tệp được lưu nguyên byte trong repo và đi cùng bản build Hosting; không hotlink. CSS `object-fit: contain` giữ tỉ lệ, nền/viền chỉ thuộc khung bao ngoài. Nền trang overlay tiếp tục trong suốt.
+- Kiểm tra bổ sung bằng Firefox + emulator: **2/2 PASS**, logo tải thành công từ cùng origin ở trang nhập 390 px và overlay 1920×1080, nằm cạnh tên đội, không tràn tiêu đề; đồng bộ tiền **119 ms**. Ảnh mới: `artifacts/trang-nhap-logo-390.png`, `artifacts/obs-logo-1920x1080.png`.
 
 ## Đường dẫn
 
@@ -46,11 +53,11 @@ npm run emulators
 
 Ở terminal riêng, chạy `npm run test:e2e`. Dùng project giả `demo-irl-ti-so`, chỉ emulator Auth/Database/Hosting; tham số `emulator=1` chỉ được chấp nhận ở máy loopback. Không dùng dữ liệu thật để chạy bộ test.
 
-Kết quả Firefox + emulator ngày 28/11/2026: **2/2 PASS**, nhận thay đổi từ trang nhập sang OBS ở hai browser context riêng **77 ms** (ngưỡng 2.000 ms, lần chạy cuối trên thư mục build dùng để phát hành). Đã kiểm tra hoàn tác; nhập tiền khác; sửa/xoá; huỷ từng bước và xác nhận đủ hai bước đặt lại; tải lại; kết nối lại; đăng xuất; bố cục 390 px; dữ liệu trận cũ không đổi. Rules từ chối khách, tài khoản không có quyền, tự cấp quyền, dữ liệu sai định dạng, đường dẫn ngoài phạm vi và đọc danh sách quyền. Test xác nhận trang gốc vẫn là Midfeed, đường dẫn lưu trữ Xóm Nghiện hoạt động và Hosting không phục vụ script/tài liệu.
+Kết quả Firefox + emulator ngày 28/11/2026: **2/2 PASS**, nhận thay đổi từ trang nhập sang OBS ở hai browser context riêng **119 ms** (ngưỡng 2.000 ms, lần chạy cuối có logo trên thư mục build dùng để phát hành). Đã kiểm tra hoàn tác; nhập tiền khác; sửa/xoá; huỷ từng bước và xác nhận đủ hai bước đặt lại; tải lại; kết nối lại; đăng xuất; bố cục 390 px; dữ liệu trận cũ không đổi. Rules từ chối khách, tài khoản không có quyền, tự cấp quyền, dữ liệu sai định dạng, đường dẫn ngoài phạm vi và đọc danh sách quyền. Test xác nhận trang gốc vẫn là Midfeed, đường dẫn lưu trữ Xóm Nghiện hoạt động và Hosting không phục vụ script/tài liệu.
 
 Ảnh local (dữ liệu thử emulator): `artifacts/trang-nhap-390.png`, `artifacts/obs-1920x1080.png`; số đo: `artifacts/test-summary.json`. Ảnh OBS chụp bằng Firefox có nền canvas của trình duyệt; CSS nền `html/body` đã được kiểm tra là trong suốt. Chưa thao tác trong ứng dụng OBS thực tế.
 
-Build đóng gói Firebase SDK vào `be-shopee/app.js`, không phụ thuộc CDN khi tải mã. Sau khi sửa `src/be-shopee.js`, chạy `npm run build` và commit cả bundle. Script build chỉ sao chép 12 tệp HTML/CSS/JS đã chỉ định vào `public/`; thư mục này không commit. Trang gốc lấy nguyên byte từ bản Midfeed đã lưu ở `legacy/`, trang Xóm Nghiện lấy từ source gốc của repo. Hosting không chứa brief, hướng dẫn, source, scripts, tests, logs, artifacts, package files, file ẩn hay tệp tài khoản. Luôn build trước deploy.
+Build đóng gói Firebase SDK vào `be-shopee/app.js`, không phụ thuộc CDN khi tải mã. Sau khi sửa `src/be-shopee.js`, chạy `npm run build` và commit cả bundle. Script build chỉ sao chép 12 tệp HTML/CSS/JS và 2 tệp logo đã chỉ định vào `public/`; thư mục này không commit. Trang gốc lấy nguyên byte từ bản Midfeed đã lưu ở `legacy/`, trang Xóm Nghiện lấy từ source gốc của repo. Hosting không chứa brief, hướng dẫn, source, scripts, tests, logs, artifacts, package files, file ẩn hay tệp tài khoản. Luôn build trước deploy.
 
 Triển khai: `npm run build`, rồi `npx firebase-tools deploy --only hosting,database --project irl-ti-so`. Nếu phiên CLI hết hạn: `npx firebase-tools login --no-localhost` và Đức hoàn thành đăng nhập. Nếu khôi phục project từ đầu: bật nhà cung cấp bằng `npx firebase-tools deploy --only auth --project irl-ti-so`, rồi chạy script cấp tài khoản. Chỉ deploy Hosting và Database sau khi tạo tài khoản/cấp quyền, merge PR và kiểm tra sạch bí mật.
 

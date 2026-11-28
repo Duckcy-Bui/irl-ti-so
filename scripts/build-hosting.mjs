@@ -18,4 +18,8 @@ for (const [source, destination] of [
     await copyFile(path.join(root, source, name), path.join(output, destination, name));
   }
 }
-console.log('Hosting: 12 static files; existing Midfeed root and both old match routes preserved.');
+await mkdir(path.join(output, 'be-shopee/assets'), { recursive: true });
+for (const name of ['be-logo.png', 'shopee-logo.svg']) {
+  await copyFile(path.join(root, 'be-shopee/assets', name), path.join(output, 'be-shopee/assets', name));
+}
+console.log('Hosting: 14 static files, including local brand logos; existing match routes preserved.');

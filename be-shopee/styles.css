@@ -4,3 +4,14 @@ html.overlay,body.overlay{background:transparent!important}.overlay main{width:1
 @media(min-width:1500px){.overlay .scoreboard{width:1440px}.overlay .money{font-size:68px}.overlay .team{padding:32px 38px}.overlay h1{font-size:36px}}
 @media(max-width:700px){main{padding:20px 14px}.page-header{margin-bottom:24px}.page-header p{display:none}.board-heading{padding:15px 16px;font-size:9px;letter-spacing:1.2px}.board-date{font-size:9px}.teams{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr)}.team{padding:22px 12px}.team-heading{gap:6px}h1{font-size:17px;letter-spacing:-.5px}.team-tag{display:none}.money{font-size:clamp(16px,5.1vw,32px);letter-spacing:-.8px;margin:18px 0 10px}.order-count{font-size:10px}.versus{width:24px;height:24px;font-size:9px}.comparison{margin:0 12px;height:6px;gap:3px}.board-footer{padding:16px 12px;flex-direction:column;align-items:flex-start;gap:10px;font-size:12px}.admin-panel{padding:18px 14px;margin-top:22px}.entry-grid{grid-template-columns:1fr}.entry-card{padding:18px 14px}.history-heading{align-items:flex-start;flex-direction:column}.history li{grid-template-columns:minmax(0,1fr) auto;gap:10px}.order-info{gap:7px;flex-direction:column;align-items:flex-start}.order-actions{grid-column:1/-1;justify-content:flex-end}.reset-row{align-items:flex-start;flex-direction:column}.page-footer{gap:12px}.page-footer span{width:100%}.page-footer a{margin-left:0}.overlay main{padding:12px}.overlay .team{padding:20px 12px}.overlay .money{font-size:clamp(16px,5.1vw,32px)}.overlay h1{font-size:17px}.overlay .board-footer{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Original brand artwork stays unmodified; only its surrounding badge is styled. */
+.team-identity,.entry-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.team-identity h1{white-space:nowrap}
+.team-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:46px;height:46px;padding:7px;border-radius:50%;background:#fff;border:1px solid #ffffff70;box-shadow:0 2px 8px #0003}
+.team-logo.be-logo{background:#FFD200}
+.team-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.entry-heading .team-logo{width:40px;height:40px;padding:6px}
+.overlay .team-logo{width:64px;height:64px;padding:10px}
+.overlay .team-identity{gap:16px}
+@media(max-width:700px){.team-identity,.overlay .team-identity{gap:6px}.team-heading .team-logo,.overlay .team-heading .team-logo{width:26px;height:26px;padding:4px}.team-heading h1,.overlay .team-heading h1{font-size:15px}.team-heading{flex-wrap:nowrap}}
