@@ -7,7 +7,7 @@ Trận riêng: `be-vs-shopee-2026-11-30`. Đội có tổng tiền cao hơn th�
 - Trang nhập: https://irl-ti-so.web.app/be-shopee/?admin=1
 - OBS nền trong suốt: https://irl-ti-so.web.app/be-shopee/?overlay=1
 - Trang xem thông thường: https://irl-ti-so.web.app/be-shopee/
-- Trang trận cũ được giữ tại https://irl-ti-so.web.app/; mã nguồn, dữ liệu, rules và thời hạn cũ được giữ nguyên.
+- Trang Midfeed đang phát hành được giữ nguyên tại https://irl-ti-so.web.app/ và có thêm đường dẫn lưu trữ `/sblt-midfeed-2026-11-05/`; trận Xóm Nghiện trong repo có đường dẫn `/sblt-xomnghien-2026-10-29/`. Không thay đổi dữ liệu và thời hạn cũ. Đã đối chiếu Firebase thật: bổ sung lại rules của `sblt-midfeed-2026-11-05` đang có trên server nhưng thiếu trong repo, giữ nguyên biểu thức và thời hạn của trận đó.
 
 ## Năm dòng cho Đăng Phương
 
@@ -29,7 +29,7 @@ Trận riêng: `be-vs-shopee-2026-11-30`. Đội có tổng tiền cao hơn th�
 
 Trang nhập dùng Firebase Authentication **Email/Password**, không dùng PIN ngắn. Rules chỉ cho UID được cấp tại `matchAdmins/be-vs-shopee-2026-11-30/<uid>` ghi đúng trận này; tài khoản khác dù đăng nhập vẫn bị từ chối. Người xem không cần đăng nhập. Không có chức năng tự cấp quyền trong ứng dụng.
 
-Tài khoản điều khiển sẽ được tạo bằng script `node scripts/provision-admin.mjs` sau khi bật Authentication. Script tạo mật khẩu ngẫu nhiên mạnh và ghi tệp riêng tại `~/.local/share/irl-ti-so/be-shopee-admin.json` (thư mục `0700`, tệp `0600`, ngoài repo). Script chỉ in đường dẫn, không in mật khẩu hoặc token. Đức mở tệp trên máy, gửi riêng email/mật khẩu cho Đăng Phương; không gửi trong nhóm hay đưa lên GitHub. Trình duyệt chỉ giữ phiên đăng nhập trong phiên tab.
+Tài khoản điều khiển được cấp bằng script `node scripts/provision-admin.mjs`. Script tạo mật khẩu ngẫu nhiên mạnh và ghi tệp riêng tại `~/.local/share/irl-ti-so/be-shopee-admin.json` (thư mục `0700`, tệp `0600`, ngoài repo). Script chỉ in đường dẫn, không in mật khẩu hoặc token. Đức mở tệp trên máy, gửi riêng email/mật khẩu cho Đăng Phương; không gửi trong nhóm hay đưa lên GitHub. Trình duyệt chỉ giữ phiên đăng nhập trong phiên tab. Email/Password được bật thành công bằng `npx firebase-tools deploy --only auth --project irl-ti-so --non-interactive`; không cần owner đăng nhập lại hay thao tác Console.
 
 Thu hồi quyền: dùng Firebase Console → Realtime Database → xoá đúng UID ở nhánh `matchAdmins/be-vs-shopee-2026-11-30`, hoặc vô hiệu hoá tài khoản ở Authentication. Không sửa nhánh trận cũ. Rules dùng danh sách quyền nên việc xoá UID chặn ghi ngay cả khi phiên đăng nhập cũ chưa hết hạn.
 
@@ -46,13 +46,13 @@ npm run emulators
 
 Ở terminal riêng, chạy `npm run test:e2e`. Dùng project giả `demo-irl-ti-so`, chỉ emulator Auth/Database/Hosting; tham số `emulator=1` chỉ được chấp nhận ở máy loopback. Không dùng dữ liệu thật để chạy bộ test.
 
-Kết quả Firefox + emulator ngày 28/11/2026: **2/2 PASS**, nhận thay đổi từ trang nhập sang OBS ở hai browser context riêng **56 ms** (ngưỡng 2.000 ms). Đã kiểm tra hoàn tác; nhập tiền khác; sửa/xoá; huỷ từng bước và xác nhận đủ hai bước đặt lại; tải lại; kết nối lại; đăng xuất; bố cục 390 px; dữ liệu trận cũ không đổi. Rules từ chối khách, tài khoản không có quyền, tự cấp quyền, dữ liệu sai định dạng, đường dẫn ngoài phạm vi và đọc danh sách quyền.
+Kết quả Firefox + emulator ngày 28/11/2026: **2/2 PASS**, nhận thay đổi từ trang nhập sang OBS ở hai browser context riêng **77 ms** (ngưỡng 2.000 ms, lần chạy cuối trên thư mục build dùng để phát hành). Đã kiểm tra hoàn tác; nhập tiền khác; sửa/xoá; huỷ từng bước và xác nhận đủ hai bước đặt lại; tải lại; kết nối lại; đăng xuất; bố cục 390 px; dữ liệu trận cũ không đổi. Rules từ chối khách, tài khoản không có quyền, tự cấp quyền, dữ liệu sai định dạng, đường dẫn ngoài phạm vi và đọc danh sách quyền. Test xác nhận trang gốc vẫn là Midfeed, đường dẫn lưu trữ Xóm Nghiện hoạt động và Hosting không phục vụ script/tài liệu.
 
 Ảnh local (dữ liệu thử emulator): `artifacts/trang-nhap-390.png`, `artifacts/obs-1920x1080.png`; số đo: `artifacts/test-summary.json`. Ảnh OBS chụp bằng Firefox có nền canvas của trình duyệt; CSS nền `html/body` đã được kiểm tra là trong suốt. Chưa thao tác trong ứng dụng OBS thực tế.
 
-Build đóng gói Firebase SDK vào `be-shopee/app.js`, không phụ thuộc CDN khi tải mã. Sau khi sửa `src/be-shopee.js`, chạy `npm run build` và commit cả bundle. Hosting bỏ qua brief, hướng dẫn, source, scripts, tests, logs, artifacts, package files và file ẩn; không phục vụ tệp tài khoản.
+Build đóng gói Firebase SDK vào `be-shopee/app.js`, không phụ thuộc CDN khi tải mã. Sau khi sửa `src/be-shopee.js`, chạy `npm run build` và commit cả bundle. Script build chỉ sao chép 12 tệp HTML/CSS/JS đã chỉ định vào `public/`; thư mục này không commit. Trang gốc lấy nguyên byte từ bản Midfeed đã lưu ở `legacy/`, trang Xóm Nghiện lấy từ source gốc của repo. Hosting không chứa brief, hướng dẫn, source, scripts, tests, logs, artifacts, package files, file ẩn hay tệp tài khoản. Luôn build trước deploy.
 
-Triển khai: `npx firebase-tools deploy --only hosting,database --project irl-ti-so`. Nếu phiên CLI hết hạn: `npx firebase-tools login --no-localhost` và Đức hoàn thành đăng nhập. Chỉ deploy sau khi tạo tài khoản/cấp quyền, merge PR và kiểm tra sạch bí mật.
+Triển khai: `npm run build`, rồi `npx firebase-tools deploy --only hosting,database --project irl-ti-so`. Nếu phiên CLI hết hạn: `npx firebase-tools login --no-localhost` và Đức hoàn thành đăng nhập. Nếu khôi phục project từ đầu: bật nhà cung cấp bằng `npx firebase-tools deploy --only auth --project irl-ti-so`, rồi chạy script cấp tài khoản. Chỉ deploy Hosting và Database sau khi tạo tài khoản/cấp quyền, merge PR và kiểm tra sạch bí mật.
 
 Tài liệu Firebase tham chiếu: [Email/Password](https://firebase.google.com/docs/auth/web/password-auth), [Rules theo UID và dữ liệu](https://firebase.google.com/docs/database/security/rules-conditions).
 
@@ -62,4 +62,4 @@ Tài liệu Firebase tham chiếu: [Email/Password](https://firebase.google.com/
 
 ## Trạng thái phát hành
 
-Đã kiểm thử emulator. Đang chờ Đức bật Authentication để tạo tài khoản riêng; chưa deploy hoặc xác nhận production.
+PR: https://github.com/Duckcy-Bui/irl-ti-so/pull/4. Sau deploy, chạy `node scripts/verify-live.mjs` để kiểm tra Firefox trên production: đăng nhập, nhập một đơn thử 15.000 ₫, đo OBS cập nhật trong 2 giây, hoàn tác và xác nhận DB sạch; kiểm tra khách bị từ chối ghi, dữ liệu/rules trận cũ và ba tệp trang gốc không đổi. Script chỉ chạy phần ghi khi trận chưa có đơn thật và không in tài khoản/token. Kết quả lưu ở `artifacts/live-summary.json`; ảnh production ở `artifacts/live-trang-nhap-390.png`, `artifacts/live-obs-1920x1080.png`.

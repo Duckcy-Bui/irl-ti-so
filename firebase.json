@@ -2,8 +2,13 @@
   "database": {
     "rules": "database.rules.json"
   },
+  "auth": {
+    "providers": {
+      "emailPassword": true
+    }
+  },
   "hosting": {
-    "public": ".",
+    "public": "public",
     "headers": [
       {
         "source": "**",

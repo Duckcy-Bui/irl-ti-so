@@ -64,7 +64,11 @@ test('rules: public read, no guest/other-user writes, no role escalation, strict
   evidence.rules = 'PASS: guest, authenticated outsider, escalation, schema, private ACL, unknown path';
 });
 
-test('mobile input → separate OBS ≤2s; undo, custom amount, edit, delete, reset and reconnect', async ({ browser }) => {
+test('mobile input → separate OBS ≤2s; undo, custom amount, edit, delete, reset and reconnect', async ({ browser, request }) => {
+  expect(await (await request.get('/')).text()).toContain('Scoreboard SBLT FC vs FC MIDFEED - 05/11/2026');
+  expect(await (await request.get('/sblt-xomnghien-2026-10-29/')).text()).toContain('Scoreboard SBLT FC vs FC XÓM NGHIỆN - 29/10/2026');
+  expect((await request.get('/scripts/provision-admin.mjs')).status()).toBe(404);
+  expect((await request.get('/HUONG-DAN-BE-SHOPEE.md')).status()).toBe(404);
   const adminContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const obsContext = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const admin = await adminContext.newPage();

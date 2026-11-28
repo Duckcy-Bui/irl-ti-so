@@ -31,6 +31,10 @@
         "$other": {
           ".validate": false
         }
+      },
+      "sblt-midfeed-2026-11-05": {
+        ".read": "now < 1793984400000",
+        ".write": "now < 1793984400000"
       }
     },
     "matchAdmins": {

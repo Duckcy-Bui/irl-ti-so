@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/be-shopee.js --bundle --minify --format=esm --outfile=be-shopee/app.js",
+    "build": "esbuild src/be-shopee.js --bundle --minify --format=esm --outfile=be-shopee/app.js && node scripts/build-hosting.mjs",
     "emulators": "firebase emulators:start --only auth,database,hosting --project demo-irl-ti-so",
     "test:e2e": "playwright test"
   },
