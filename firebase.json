@@ -2,11 +2,6 @@
   "database": {
     "rules": "database.rules.json"
   },
-  "auth": {
-    "providers": {
-      "emailPassword": true
-    }
-  },
   "hosting": {
     "public": "public",
     "headers": [
@@ -40,7 +35,6 @@
     ]
   },
   "emulators": {
-    "auth": { "port": 9099 },
     "database": { "port": 9000 },
     "hosting": { "port": 5000 },
     "ui": { "enabled": false },

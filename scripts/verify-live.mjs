@@ -5,12 +5,12 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-// Owner-only smoke test. Credentials stay in memory; no traces or request logs.
+// Smoke test writes through a fresh public browser session. CLI credentials are
+// only used for private before/after comparison and exact probe cleanup.
 const require = createRequire(import.meta.url);
 const cliAuth = require('firebase-tools/lib/auth');
 const privateFolder = path.join(homedir(), '.local/share/irl-ti-so');
-const credentials = JSON.parse(await readFile(path.join(privateFolder, 'be-shopee-admin.json'), 'utf8'));
-const backup = JSON.parse(await readFile(path.join(privateFolder, 'be-shopee-release-before.json'), 'utf8'));
+const backup = JSON.parse(await readFile(path.join(privateFolder, 'be-shopee-open-before.json'), 'utf8'));
 const root = 'https://irl-ti-so-default-rtdb.firebaseio.com';
 const matchPath = 'matches/be-vs-shopee-2026-11-30';
 const token = await cliAuth.getAccessToken(cliAuth.getGlobalDefaultAccount().tokens.refresh_token, ['https://www.googleapis.com/auth/cloud-platform', 'https://www.googleapis.com/auth/firebase', 'https://www.googleapis.com/auth/userinfo.email', 'openid']);
@@ -33,12 +33,11 @@ try {
   const obsContext = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const admin = await adminContext.newPage();
   const obs = await obsContext.newPage();
-  stage = 'login';
+  stage = 'open-without-login';
   await admin.goto('https://irl-ti-so.web.app/be-shopee/?admin=1');
-  await admin.getByLabel('Email', { exact: true }).fill(credentials.email);
-  await admin.getByLabel('Mật khẩu', { exact: true }).fill(credentials.password);
-  await admin.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(admin.locator('#editor')).toBeVisible({ timeout: 15000 });
+  await expect(admin.locator('input[type="password"], #login-form, #logout')).toHaveCount(0);
+  await expect(admin.locator('[data-team="be"] [data-amount="15000"]')).toBeEnabled();
   await obs.goto('https://irl-ti-so.web.app/be-shopee/?overlay=1');
   await expect(obs.locator('#sync')).toHaveText('● Đã đồng bộ');
   stage = 'write-and-sync';
@@ -59,25 +58,26 @@ try {
   await expect(obs.locator('#be-total')).toHaveText('0 ₫');
   if (await read(`${matchPath}/orders`) !== null) throw new Error('Smoke order not removed');
   createdId = null;
-  report.checks.push('operator login, live write, independent OBS sync ≤2s, undo, clean database');
+  report.checks.push('no login, public browser write, independent OBS sync ≤2s, undo, clean database');
   stage = 'guest-rules';
   const denied = await fetch(`${root}/${matchPath}/orders/__permission_probe.json`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ team: 'be', amount: 1, createdAt: { '.sv': 'timestamp' }, updatedAt: { '.sv': 'timestamp' } })
+    body: JSON.stringify({ team: 'be', amount: -1, createdAt: { '.sv': 'timestamp' }, updatedAt: { '.sv': 'timestamp' } })
   });
   if (denied.status !== 401 && denied.status !== 403) {
     await fetch(`${root}/${matchPath}/orders/__permission_probe.json`, { method: 'DELETE', headers: ownerHeaders });
-    throw new Error('Guest write was not denied');
+    throw new Error('Malformed write was not denied');
   }
-  report.checks.push('real rules denied guest write');
+  report.checks.push('real rules denied malformed public write');
   stage = 'legacy-preservation';
   for (const [id, key] of [['sblt-xomnghien-2026-10-29', 'legacy'], ['sblt-midfeed-2026-11-05', 'midfeed']]) {
     if (!isDeepStrictEqual(await read(`matches/${id}`), backup[key])) throw new Error('Legacy data changed');
   }
   const rules = await read('.settings/rules');
-  for (const [id, rule] of Object.entries(backup.rules.rules.matches)) {
-    if (!isDeepStrictEqual(rules.rules.matches[id], rule)) throw new Error('Legacy rules changed');
-  }
+  const beforeRules = structuredClone(backup.rules);
+  delete beforeRules.rules.matches['be-vs-shopee-2026-11-30'];
+  delete rules.rules.matches['be-vs-shopee-2026-11-30'];
+  if (!isDeepStrictEqual(rules, beforeRules)) throw new Error('Rules outside target match changed');
   for (const file of ['index.html', 'app.js', 'styles.css']) {
     const response = await fetch(`https://irl-ti-so.web.app/${file}`, { cache: 'no-store' });
     const current = Buffer.from(await response.arrayBuffer());
@@ -86,12 +86,15 @@ try {
   report.checks.push('both legacy datasets, live legacy rules and three deployed root assets unchanged');
   stage = 'screenshots';
   await mkdir('artifacts', { recursive: true });
-  await admin.screenshot({ path: 'artifacts/live-trang-nhap-390.png', fullPage: true });
-  await obs.screenshot({ path: 'artifacts/live-obs-1920x1080.png' });
-  await admin.locator('#logout').click();
-  await expect(admin.locator('#editor')).toBeHidden();
+  for (const [page, count] of [[admin, 4], [obs, 2]]) {
+    const logos = page.locator('.team-logo img:visible');
+    await expect(logos).toHaveCount(count);
+    for (const logo of await logos.all()) expect(await logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  }
+  await admin.screenshot({ path: 'artifacts/live-trang-nhap-khong-dang-nhap-390.png', fullPage: true });
+  await obs.screenshot({ path: 'artifacts/live-obs-khong-dang-nhap-1920x1080.png' });
   report.status = 'PASS';
-  console.log(`PASS production Firefox: sync ${report.syncMs} ms, undo, guest denial, clean data, preserved legacy assets/rules/data.`);
+  console.log(`PASS production Firefox: no login, public sync ${report.syncMs} ms, undo, malformed data denied, logos, clean data, preserved other rules/data.`);
 } catch {
   report.status = 'FAIL';
   report.failedStage = stage;
