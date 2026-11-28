@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cuộc đua thu nhập Team Be và Team Shopee, ngày 30/11/2026.">
+  <meta name="referrer" content="no-referrer">
+  <title>Team Be vs Team Shopee · Cuộc đua thu nhập</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <a class="wordmark" href="./">IRL<span>LIVE</span></a>
+      <p>CUỘC ĐUA THU NHẬP <span>30.11.2026</span></p>
+      <a href="?overlay=1" target="_blank" rel="noopener">Mở OBS ↗</a>
+    </header>
+
+    <section class="scoreboard" aria-label="Bảng thu nhập trực tiếp">
+      <div class="board-heading"><span class="live-dot"></span> CUỘC ĐUA THU NHẬP <span class="board-date">30.11.2026</span></div>
+      <div class="teams">
+        <article class="team be" id="be-card">
+          <div class="team-heading"><h1>TEAM BE</h1><span class="team-tag">VÀNG / ĐEN</span></div>
+          <p class="money" id="be-total">0 ₫</p>
+          <p class="order-count"><strong id="be-count">0</strong> đơn hoàn thành</p>
+        </article>
+        <div class="versus" aria-hidden="true">VS</div>
+        <article class="team shopee" id="shopee-card">
+          <div class="team-heading"><h1>TEAM SHOPEE</h1><span class="team-tag">CAM</span></div>
+          <p class="money" id="shopee-total">0 ₫</p>
+          <p class="order-count"><strong id="shopee-count">0</strong> đơn hoàn thành</p>
+        </article>
+      </div>
+      <div class="comparison" role="img" aria-label="Tỉ lệ thu nhập hai đội"><div id="be-share"></div><div id="shopee-share"></div></div>
+      <div class="board-footer"><strong id="difference">Hai đội đang bằng nhau</strong><span id="sync" role="status">Đang kết nối…</span></div>
+    </section>
+
+    <section class="admin-panel" id="admin-panel" hidden aria-label="Trang nhập thu nhập">
+      <div class="section-heading"><div><p class="eyebrow">DÀNH CHO NGƯỜI ĐIỀU KHIỂN</p><h2>Nhập đơn tại nhà</h2></div><button id="logout" type="button" hidden>Đăng xuất</button></div>
+      <form id="login-form" class="login-form">
+        <p>Đăng nhập bằng tài khoản Đức cấp để nhập và sửa đơn.</p>
+        <label>Email<input id="email" type="email" autocomplete="username" required></label>
+        <label>Mật khẩu<input id="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary" id="login-button" type="submit" disabled>Đăng nhập</button>
+      </form>
+      <div id="editor" hidden>
+        <p class="editor-hint">Mỗi lần bấm là một đơn mới. Nhập số tiền bằng đồng, ví dụ 25000.</p>
+        <div class="entry-grid">
+          <form class="entry-card be" data-team="be">
+            <h3>TEAM BE</h3>
+            <div class="quick-buttons"><button type="button" data-amount="15000">+15k</button><button type="button" data-amount="20000">+20k</button><button type="button" data-amount="25000">+25k</button><button type="button" data-amount="30000">+30k</button></div>
+            <label for="be-amount">Số tiền khác (₫)</label><div class="custom-entry"><input id="be-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="VD: 35000" required><button class="primary" type="submit">Thêm đơn</button></div>
+          </form>
+          <form class="entry-card shopee" data-team="shopee">
+            <h3>TEAM SHOPEE</h3>
+            <div class="quick-buttons"><button type="button" data-amount="15000">+15k</button><button type="button" data-amount="20000">+20k</button><button type="button" data-amount="25000">+25k</button><button type="button" data-amount="30000">+30k</button></div>
+            <label for="shopee-amount">Số tiền khác (₫)</label><div class="custom-entry"><input id="shopee-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="VD: 35000" required><button class="primary" type="submit">Thêm đơn</button></div>
+          </form>
+        </div>
+        <div class="history-heading"><h2>Lịch sử đơn <span id="history-count">0</span></h2><button id="undo" type="button">↶ Hoàn tác đơn mới nhất</button></div>
+        <p class="history-note">Giờ Việt Nam · Đơn mới nhất ở trên</p>
+        <ol id="history" class="history"></ol>
+        <p id="empty-history" class="empty-history">Chưa có đơn. Sẵn sàng xuất phát!</p>
+        <div class="reset-row"><span>Chỉ đặt lại khi bắt đầu cuộc đua mới.</span><button id="reset" class="danger" type="button">Đặt lại trận</button></div>
+      </div>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+    </section>
+    <footer class="page-footer">TEAM BE × TEAM SHOPEE <span>Đội kiếm được nhiều tiền hơn sẽ thắng.</span><a id="admin-link" href="?admin=1">Trang nhập →</a></footer>
+  </main>
+  <dialog id="edit-dialog">
+    <form id="edit-form"><h2>Sửa số tiền đơn</h2><label>Số tiền (₫)<input id="edit-amount" type="text" inputmode="numeric" required></label><div class="dialog-actions"><button id="cancel-edit" type="button">Huỷ</button><button class="primary" type="submit">Lưu thay đổi</button></div></form>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
