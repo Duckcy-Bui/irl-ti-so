@@ -2,8 +2,13 @@
   "database": {
     "rules": "database.rules.json"
   },
+  "auth": {
+    "providers": {
+      "emailPassword": true
+    }
+  },
   "hosting": {
-    "public": ".",
+    "public": "public",
     "headers": [
       {
         "source": "**",
@@ -19,8 +24,26 @@
       "firebase.json",
       ".firebaserc",
       "database.rules.json",
+      "BRIEF*",
+      "HUONG-DAN*",
+      "package*.json",
+      "playwright.config.js",
+      "src/**",
+      "scripts/**",
+      "tests/**",
+      "artifacts/**",
+      "test-results/**",
+      "playwright-report/**",
+      "*.log",
       "**/.*",
       "**/node_modules/**"
     ]
+  },
+  "emulators": {
+    "auth": { "port": 9099 },
+    "database": { "port": 9000 },
+    "hosting": { "port": 5000 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
   }
 }

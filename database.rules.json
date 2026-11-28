@@ -4,6 +4,44 @@
       "sblt-xomnghien-2026-10-29": {
         ".read": "now < 1793379600000",
         ".write": "now < 1793379600000"
+      },
+      "be-vs-shopee-2026-11-30": {
+        ".read": "now < 1796144400000",
+        ".write": "now < 1796144400000 && auth != null && root.child('matchAdmins/be-vs-shopee-2026-11-30').child(auth.uid).val() === true",
+        "orders": {
+          "$order": {
+            ".validate": "newData.hasChildren(['team', 'amount', 'createdAt', 'updatedAt'])",
+            "team": {
+              ".validate": "newData.val() === 'be' || newData.val() === 'shopee'"
+            },
+            "amount": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100000000 && newData.val() % 1 === 0"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber() && ((!data.exists() && newData.val() >= now - 60000 && newData.val() <= now + 1000) || (data.exists() && newData.val() === data.val()))"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber() && newData.val() >= now - 60000 && newData.val() <= now + 1000 && newData.val() >= newData.parent().child('createdAt').val()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "sblt-midfeed-2026-11-05": {
+        ".read": "now < 1793984400000",
+        ".write": "now < 1793984400000"
+      }
+    },
+    "matchAdmins": {
+      "be-vs-shopee-2026-11-30": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid"
+        }
       }
     }
   }
