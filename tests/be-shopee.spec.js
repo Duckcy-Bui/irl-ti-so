@@ -29,6 +29,22 @@ async function login(page, width = 1280) {
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('#editor')).toBeVisible();
 }
+async function checkLogos(page, count) {
+  const logos = page.locator('.team-logo img:visible');
+  await expect(logos).toHaveCount(count);
+  for (const logo of await logos.all()) {
+    await expect(logo).toBeVisible();
+    expect(await logo.evaluate((image) => image.complete && image.naturalWidth > 0 && new URL(image.currentSrc).origin === location.origin)).toBe(true);
+    expect(await logo.evaluate((image) => getComputedStyle(image).objectFit)).toBe('contain');
+  }
+  for (const identity of await page.locator('.team-heading:visible').all()) {
+    expect(await identity.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const logo = await identity.locator('.team-logo').boundingBox();
+    const name = await identity.locator('h1').boundingBox();
+    expect(logo.x + logo.width <= name.x).toBe(true);
+    expect(Math.min(logo.y + logo.height, name.y + name.height) > Math.max(logo.y, name.y)).toBe(true);
+  }
+}
 test.beforeAll(async () => {
   user = await signup(email);
   outsider = await signup(`outsider-${Date.now()}@example.test`);
@@ -80,6 +96,8 @@ test('mobile input → separate OBS ≤2s; undo, custom amount, edit, delete, re
   await obs.goto('/be-shopee/?overlay=1&emulator=1');
   await expect(obs.locator('#sync')).toHaveText('● Đã đồng bộ');
   await expect(obs.locator('#admin-panel')).toBeHidden();
+  await checkLogos(admin, 4);
+  await checkLogos(obs, 2);
   expect(await obs.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   const start = Date.now();
   await admin.locator('[data-team="be"] [data-amount="15000"]').click();
@@ -135,8 +153,11 @@ test('mobile input → separate OBS ≤2s; undo, custom amount, edit, delete, re
     const bounds = await control.boundingBox();
     if (bounds) expect(bounds.x >= 0 && bounds.x + bounds.width <= 390).toBe(true);
   }
-  await admin.screenshot({ path: 'artifacts/trang-nhap-390.png', fullPage: true });
-  await obs.screenshot({ path: 'artifacts/obs-1920x1080.png' });
+  await checkLogos(admin, 4);
+  await checkLogos(obs, 2);
+  await admin.screenshot({ path: 'artifacts/trang-nhap-logo-390.png', fullPage: true, animations: 'disabled' });
+  await obs.screenshot({ path: 'artifacts/obs-logo-1920x1080.png', animations: 'disabled' });
+  evidence.logos = 'PASS: local images decoded, visible beside team names, preserved aspect ratio, no heading overflow at 390px and 1920x1080';
   const legacy = await rest('matches/sblt-xomnghien-2026-10-29', 'GET', undefined, 'owner');
   expect(await legacy.json()).toEqual({ preserved: 'legacy-match' });
   // Reset must clear both counts and totals, with exactly two confirmations.

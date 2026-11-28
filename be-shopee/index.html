@@ -20,13 +20,13 @@
       <div class="board-heading"><span class="live-dot"></span> CUỘC ĐUA THU NHẬP <span class="board-date">30.11.2026</span></div>
       <div class="teams">
         <article class="team be" id="be-card">
-          <div class="team-heading"><h1>TEAM BE</h1><span class="team-tag">VÀNG / ĐEN</span></div>
+          <div class="team-heading"><div class="team-identity"><span class="team-logo be-logo"><img src="assets/be-logo.png" alt="Logo be" width="60" height="60"></span><h1>TEAM BE</h1></div><span class="team-tag">VÀNG / ĐEN</span></div>
           <p class="money" id="be-total">0 ₫</p>
           <p class="order-count"><strong id="be-count">0</strong> đơn hoàn thành</p>
         </article>
         <div class="versus" aria-hidden="true">VS</div>
         <article class="team shopee" id="shopee-card">
-          <div class="team-heading"><h1>TEAM SHOPEE</h1><span class="team-tag">CAM</span></div>
+          <div class="team-heading"><div class="team-identity"><span class="team-logo"><img src="assets/shopee-logo.svg" alt="Logo Shopee" width="264" height="375"></span><h1>TEAM SHOPEE</h1></div><span class="team-tag">CAM</span></div>
           <p class="money" id="shopee-total">0 ₫</p>
           <p class="order-count"><strong id="shopee-count">0</strong> đơn hoàn thành</p>
         </article>
@@ -47,12 +47,12 @@
         <p class="editor-hint">Mỗi lần bấm là một đơn mới. Nhập số tiền bằng đồng, ví dụ 25000.</p>
         <div class="entry-grid">
           <form class="entry-card be" data-team="be">
-            <h3>TEAM BE</h3>
+            <h3 class="entry-heading"><span class="team-logo be-logo"><img src="assets/be-logo.png" alt="Logo be" width="60" height="60"></span>TEAM BE</h3>
             <div class="quick-buttons"><button type="button" data-amount="15000">+15k</button><button type="button" data-amount="20000">+20k</button><button type="button" data-amount="25000">+25k</button><button type="button" data-amount="30000">+30k</button></div>
             <label for="be-amount">Số tiền khác (₫)</label><div class="custom-entry"><input id="be-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="VD: 35000" required><button class="primary" type="submit">Thêm đơn</button></div>
           </form>
           <form class="entry-card shopee" data-team="shopee">
-            <h3>TEAM SHOPEE</h3>
+            <h3 class="entry-heading"><span class="team-logo"><img src="assets/shopee-logo.svg" alt="Logo Shopee" width="264" height="375"></span>TEAM SHOPEE</h3>
             <div class="quick-buttons"><button type="button" data-amount="15000">+15k</button><button type="button" data-amount="20000">+20k</button><button type="button" data-amount="25000">+25k</button><button type="button" data-amount="30000">+30k</button></div>
             <label for="shopee-amount">Số tiền khác (₫)</label><div class="custom-entry"><input id="shopee-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="VD: 35000" required><button class="primary" type="submit">Thêm đơn</button></div>
           </form>
