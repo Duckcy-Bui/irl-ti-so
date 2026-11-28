@@ -1,33 +1,20 @@
 import { test, expect } from '@playwright/test';
-import { randomBytes } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
 
 const match = 'be-vs-shopee-2026-11-30';
 const base = 'http://127.0.0.1:9000';
 const namespace = 'demo-irl-ti-so-default-rtdb';
-const email = `operator-${Date.now()}@example.test`;
-const password = randomBytes(24).toString('base64url');
-let user;
-let outsider;
 const evidence = { browser: 'Firefox', emulator: true, syncMs: [] };
 const url = (path) => `${base}/${path}.json?ns=${namespace}`;
 async function rest(path, method = 'GET', data, token) {
   return fetch(url(path) + (token && token !== 'owner' ? `&auth=${encodeURIComponent(token)}` : ''), { method, headers: { 'Content-Type': 'application/json', ...(token === 'owner' ? { Authorization: 'Bearer owner' } : {}) }, ...(data !== undefined ? { body: JSON.stringify(data) } : {}) });
 }
-async function signup(accountEmail) {
-  const response = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: accountEmail, password, returnSecureToken: true })
-  });
-  expect(response.status).toBe(200);
-  return response.json();
-}
-async function login(page, width = 1280) {
+async function openEditor(page, width = 1280) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/be-shopee/?admin=1&emulator=1');
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('#editor')).toBeVisible();
+  await expect(page.locator('input[type="password"], #login-form, #logout')).toHaveCount(0);
+  await expect(page.locator('[data-team="be"] [data-amount="15000"]')).toBeEnabled();
 }
 async function checkLogos(page, count) {
   const logos = page.locator('.team-logo img:visible');
@@ -46,9 +33,6 @@ async function checkLogos(page, count) {
   }
 }
 test.beforeAll(async () => {
-  user = await signup(email);
-  outsider = await signup(`outsider-${Date.now()}@example.test`);
-  expect((await rest(`matchAdmins/${match}/${user.localId}`, 'PUT', true, 'owner')).status).toBe(200);
   expect((await rest(`matches/${match}`, 'DELETE', undefined, 'owner')).status).toBe(200);
   await rest('matches/sblt-xomnghien-2026-10-29', 'PUT', { preserved: 'legacy-match' }, 'owner');
   await mkdir('artifacts', { recursive: true });
@@ -57,27 +41,51 @@ test.afterAll(async () => {
   await writeFile('artifacts/test-summary.json', JSON.stringify(evidence, null, 2) + '\n');
 });
 
-test('rules: public read, no guest/other-user writes, no role escalation, strict schema', async () => {
+test('rules: public write only to this match, strict schema and no changes to other paths', async () => {
   const path = `matches/${match}/orders/security-test`;
   const order = { team: 'be', amount: 15000, createdAt: { '.sv': 'timestamp' }, updatedAt: { '.sv': 'timestamp' } };
   expect((await rest(`matches/${match}/orders`)).status).toBe(200);
-  for (const token of [undefined, outsider.idToken]) {
-    expect((await rest(path, 'PUT', order, token)).status).toBe(401);
-    expect((await rest(`matches/${match}`, 'DELETE', undefined, token)).status).toBe(401);
-    expect((await rest(`matchAdmins/${match}/${outsider.localId}`, 'PUT', true, token)).status).toBe(401);
-  }
+  expect((await rest(path, 'PUT', order)).status).toBe(200);
+  expect((await rest(path, 'DELETE')).status).toBe(200);
+  expect((await rest(`matchAdmins/${match}/outsider`, 'PUT', true)).status).toBe(401);
   expect((await rest(`matchAdmins/${match}`)).status).toBe(401);
-  expect((await rest(`matchAdmins/${match}/${user.localId}`)).status).toBe(401);
-  expect((await rest(`matchAdmins/${match}/${user.localId}`, 'GET', undefined, user.idToken)).status).toBe(200);
   expect((await rest('')).status).toBe(401);
-  expect((await rest('matches/unknown/orders', 'PUT', { x: order }, user.idToken)).status).toBe(401);
-  for (const bad of [{ ...order, amount: -1 }, { ...order, amount: 1.5 }, { ...order, amount: '15000' }, { ...order, amount: 100000001 }, { ...order, team: 'other' }, { ...order, extra: true }, { team: 'be', amount: 15000 }]) {
-    expect((await rest(path, 'PUT', bad, user.idToken)).status).toBe(401);
+  for (const protectedPath of ['matches/unknown/orders', 'matches/sblt-xomnghien-2026-10-29', 'matches/sblt-midfeed-2026-11-05', 'matches']) {
+    expect((await rest(protectedPath, 'PUT', { x: order })).status).toBe(401);
   }
-  expect((await rest(path, 'PUT', order, user.idToken)).status).toBe(200);
-  expect((await rest(path, 'PATCH', { createdAt: 1 }, user.idToken)).status).toBe(401);
-  expect((await rest(path, 'DELETE', undefined, user.idToken)).status).toBe(200);
-  evidence.rules = 'PASS: guest, authenticated outsider, escalation, schema, private ACL, unknown path';
+  for (const bad of [{ ...order, amount: 0 }, { ...order, amount: -1 }, { ...order, amount: 1.5 }, { ...order, amount: '15000' }, { ...order, amount: true }, { ...order, amount: 10000001 }, { ...order, team: 'other' }, { ...order, extra: true }, { ...order, createdAt: 'now' }, { ...order, updatedAt: 'now' }, { team: 'be', amount: 15000 }]) {
+    expect((await rest(path, 'PUT', bad)).status).toBe(401);
+  }
+  for (const bad of ['spam', 1, { orders: 1 }, { orders: 'spam' }, { garbage: true }]) {
+    expect((await rest(`matches/${match}`, 'PUT', bad)).status).toBe(401);
+  }
+  expect((await rest(path, 'PUT', order)).status).toBe(200);
+  expect((await rest(path, 'PATCH', { createdAt: 1 })).status).toBe(401);
+  expect((await rest(path, 'DELETE')).status).toBe(200);
+  evidence.rules = 'PASS: unauthenticated valid write/delete, rejected malformed payloads, restricted other matches and ACL';
+});
+
+test('rules: Vietnam expiry boundary allows before midnight and denies read/write/delete at midnight', async () => {
+  const rules = JSON.parse(await readFile('database.rules.json', 'utf8'));
+  const expiry = Date.parse('2026-12-02T00:00:00+07:00');
+  expect(rules.rules.matches[match]['.read']).toBe(`now < ${expiry}`);
+  expect(rules.rules.matches[match]['.write']).toBe(`now < ${expiry}`);
+  // Evaluate the actual deployed expressions at both boundary instants in the
+  // emulator; the machine clock and other match rules remain untouched.
+  try {
+    for (const instant of [expiry - 1, expiry]) {
+      const evaluated = structuredClone(rules);
+      for (const access of ['.read', '.write']) evaluated.rules.matches[match][access] = rules.rules.matches[match][access].replace(/\bnow\b/g, String(instant));
+      expect((await rest('.settings/rules', 'PUT', evaluated, 'owner')).status).toBe(200);
+      const status = instant < expiry ? 200 : 401;
+      expect((await rest(`matches/${match}/orders`)).status).toBe(status);
+      expect((await rest(`matches/${match}/orders/expiry-probe`, 'PUT', { team: 'be', amount: 15000, createdAt: { '.sv': 'timestamp' }, updatedAt: { '.sv': 'timestamp' } })).status).toBe(status);
+      expect((await rest(`matches/${match}/orders`, 'DELETE')).status).toBe(status);
+    }
+  } finally {
+    expect((await rest('.settings/rules', 'PUT', rules, 'owner')).status).toBe(200);
+  }
+  evidence.expiry = 'PASS: rule expressions at 2026-12-02 00:00:00 Vietnam deny read/write/delete; previous millisecond allows access';
 });
 
 test('mobile input → separate OBS ≤2s; undo, custom amount, edit, delete, reset and reconnect', async ({ browser, request }) => {
@@ -92,7 +100,7 @@ test('mobile input → separate OBS ≤2s; undo, custom amount, edit, delete, re
   const errors = [];
   admin.on('pageerror', (error) => errors.push(error.message));
   obs.on('pageerror', (error) => errors.push(error.message));
-  await login(admin, 390);
+  await openEditor(admin, 390);
   await obs.goto('/be-shopee/?overlay=1&emulator=1');
   await expect(obs.locator('#sync')).toHaveText('● Đã đồng bộ');
   await expect(obs.locator('#admin-panel')).toBeHidden();
@@ -155,8 +163,8 @@ test('mobile input → separate OBS ≤2s; undo, custom amount, edit, delete, re
   }
   await checkLogos(admin, 4);
   await checkLogos(obs, 2);
-  await admin.screenshot({ path: 'artifacts/trang-nhap-logo-390.png', fullPage: true, animations: 'disabled' });
-  await obs.screenshot({ path: 'artifacts/obs-logo-1920x1080.png', animations: 'disabled' });
+  await admin.screenshot({ path: 'artifacts/trang-nhap-khong-dang-nhap-390.png', fullPage: true, animations: 'disabled' });
+  await obs.screenshot({ path: 'artifacts/obs-khong-dang-nhap-1920x1080.png', animations: 'disabled' });
   evidence.logos = 'PASS: local images decoded, visible beside team names, preserved aspect ratio, no heading overflow at 390px and 1920x1080';
   const legacy = await rest('matches/sblt-xomnghien-2026-10-29', 'GET', undefined, 'owner');
   expect(await legacy.json()).toEqual({ preserved: 'legacy-match' });
@@ -170,11 +178,11 @@ test('mobile input → separate OBS ≤2s; undo, custom amount, edit, delete, re
   await expect(obs.locator('#be-total')).toHaveText('0 ₫');
   await expect(obs.locator('#shopee-total')).toHaveText('0 ₫');
   await expect(admin.locator('#history li')).toHaveCount(0);
-  await admin.locator('#logout').click();
-  await expect(admin.locator('#editor')).toBeHidden();
-  await expect(admin.locator('#login-form')).toBeVisible();
+  await admin.reload();
+  await expect(admin.locator('#editor')).toBeVisible();
+  await expect(admin.locator('input[type="password"], #login-form, #logout')).toHaveCount(0);
   expect(errors).toEqual([]);
-  evidence.journey = 'PASS: independent contexts, undo, edit, delete, two-step reset, reload, reconnect, 390px, logout, old-match isolation';
+  evidence.journey = 'PASS: no login, independent contexts, undo, edit, delete, two-step reset, reload, reconnect, 390px, logos, old-match isolation';
   await adminContext.close();
   await obsContext.close();
 });

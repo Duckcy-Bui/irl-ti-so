@@ -1,10 +1,9 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserSessionPersistence } from 'firebase/auth';
 import { getDatabase, connectDatabaseEmulator, ref, onValue, set, remove, runTransaction, serverTimestamp } from 'firebase/database';
 
 const MATCH_ID = 'be-vs-shopee-2026-11-30';
 const EXPIRES_AT = Date.parse('2026-12-02T00:00:00+07:00');
-const MAX_AMOUNT = 100_000_000;
+const MAX_AMOUNT = 10_000_000;
 const names = { be: 'Team Be', shopee: 'Team Shopee' };
 const params = new URLSearchParams(location.search);
 const overlay = params.get('overlay') === '1';
@@ -13,16 +12,13 @@ const admin = params.get('admin') === '1' && !overlay;
 const emulator = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && params.get('emulator') === '1';
 const app = initializeApp({
   apiKey: 'AIzaSyCQdg87geu7Wr4KjLyCqxOPpq2eE-V_eqw',
-  authDomain: 'irl-ti-so.firebaseapp.com',
   projectId: emulator ? 'demo-irl-ti-so' : 'irl-ti-so',
   databaseURL: emulator ? 'https://demo-irl-ti-so-default-rtdb.firebaseio.com' : 'https://irl-ti-so-default-rtdb.firebaseio.com',
   appId: '1:294759777911:web:c11692590e7f9defc56872'
 });
 const database = getDatabase(app);
-const auth = admin ? getAuth(app) : null;
 if (emulator) {
   connectDatabaseEmulator(database, '127.0.0.1', 9000);
-  if (auth) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 }
 const $ = (selector) => document.querySelector(selector);
 const money = (value) => `${new Intl.NumberFormat('vi-VN').format(value)} ₫`;
@@ -31,11 +27,9 @@ const ordersRef = ref(database, `matches/${MATCH_ID}/orders`);
 let orders = [];
 let connected = false;
 let loaded = false;
-let authorized = false;
 let busy = false;
 let editedId = null;
 let previousTotals = null;
-let stopPermissionListener = null;
 
 document.documentElement.classList.toggle('overlay', overlay);
 document.body.classList.toggle('overlay', overlay);
@@ -51,12 +45,10 @@ function showMessage(text, error = false) {
 }
 
 function refreshControls() {
-  const writable = authorized && connected && loaded && !busy && Date.now() < EXPIRES_AT;
+  const writable = admin && connected && loaded && !busy && Date.now() < EXPIRES_AT;
   for (const control of document.querySelectorAll('#editor button, #editor input, #edit-form button, #edit-form input')) control.disabled = !writable;
   $('#undo').disabled = !writable || !orders.length;
   $('#reset').disabled = !writable || !orders.length;
-  $('#login-button').disabled = !connected || busy;
-  $('#logout').disabled = busy;
 }
 
 function render() {
@@ -132,20 +124,19 @@ function parseAmount(value) {
   const input = String(value).trim();
   if (!/^(?:[0-9]+|[1-9][0-9]{0,2}(?:\.[0-9]{3})+)$/.test(input)) throw new Error('Nhập số tiền nguyên bằng đồng, ví dụ 25000 hoặc 25.000.');
   const amount = Number(input.replaceAll('.', ''));
-  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_AMOUNT) throw new Error('Số tiền phải từ 1 đến 100.000.000 đồng.');
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_AMOUNT) throw new Error('Số tiền phải từ 1 đến 10.000.000 đồng.');
   return amount;
 }
 
 function friendlyError(error) {
   if (/permission.denied/i.test(error.code || error.message)) return 'Không có quyền ghi hoặc đã hết thời gian cuộc đua. Liên hệ Đức.';
-  if (String(error.code).startsWith('auth/')) return 'Không đăng nhập được. Kiểm tra tài khoản, mật khẩu và kết nối mạng.';
   return error.message || 'Chưa lưu được đơn. Kiểm tra kết nối rồi thử lại.';
 }
 
 async function write(action, success) {
   if (busy) return;
-  if (!authorized || !connected || !loaded || Date.now() >= EXPIRES_AT) {
-    showMessage('Chưa thể ghi. Kiểm tra đăng nhập, kết nối và thời hạn cuộc đua.', true);
+  if (!admin || !connected || !loaded || Date.now() >= EXPIRES_AT) {
+    showMessage('Chưa thể ghi. Kiểm tra kết nối và thời hạn cuộc đua.', true);
     return;
   }
   busy = true;
@@ -223,7 +214,7 @@ onValue(ref(database, '.info/connected'), (snapshot) => {
   connected = snapshot.val() === true;
   $('#sync').textContent = connected && loaded ? '● Đã đồng bộ' : '● Mất kết nối · kiểm tra mạng';
   $('#sync').classList.toggle('offline', !connected);
-  if (!connected && busy && authorized) showMessage('Đang chờ mạng xác nhận lưu. Không nhập lại; kiểm tra lịch sử khi kết nối trở lại.', true);
+  if (!connected && busy && admin) showMessage('Đang chờ mạng xác nhận lưu. Không nhập lại; kiểm tra lịch sử khi kết nối trở lại.', true);
   refreshControls();
 });
 onValue(ordersRef, (snapshot) => {
@@ -240,34 +231,4 @@ onValue(ordersRef, (snapshot) => {
   refreshControls();
 });
 
-if (admin) {
-  await setPersistence(auth, browserSessionPersistence);
-  onAuthStateChanged(auth, (user) => {
-    stopPermissionListener?.();
-    authorized = false;
-    $('#login-form').hidden = Boolean(user);
-    $('#logout').hidden = !user;
-    $('#editor').hidden = true;
-    refreshControls();
-    if (!user) return;
-    stopPermissionListener = onValue(ref(database, `matchAdmins/${MATCH_ID}/${user.uid}`), (snapshot) => {
-      authorized = snapshot.val() === true;
-      $('#editor').hidden = !authorized;
-      if (!authorized) showMessage('Tài khoản chưa được Đức cấp quyền nhập trận này.', true);
-      refreshControls();
-    }, () => { authorized = false; refreshControls(); showMessage('Không kiểm tra được quyền nhập. Liên hệ Đức.', true); });
-  });
-  $('#login-form').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    busy = true;
-    refreshControls();
-    try {
-      await signInWithEmailAndPassword(auth, $('#email').value.trim(), $('#password').value);
-      $('#password').value = '';
-      showMessage('Đã đăng nhập.');
-    } catch (error) { showMessage(friendlyError(error), true); }
-    finally { busy = false; refreshControls(); }
-  });
-  $('#logout').addEventListener('click', async () => { await signOut(auth); showMessage('Đã đăng xuất.'); });
-}
 render();
